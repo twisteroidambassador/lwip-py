@@ -7,7 +7,7 @@ from typing import Self, overload
 from . import compat_translate
 from . import defs
 from .ffi import ffi
-from .lwip_error import LwipError, check_ret_errno
+from .lwip_error import LwipError, check_ret_errno, get_errno
 
 
 class SockAddr:
@@ -252,11 +252,14 @@ class Socket:
     
     def connect_ex(self, address):
         sa = SockAddr.parse_address(address)
-        return self._lwip.lwip.lwip_connect(
+        ret = self._lwip.lwip.lwip_connect(
             self._s,
             sa.sockaddr,
             sa.len,
         )
+        if ret != 0:
+            return get_errno()
+        return ret
 
     def recv(self, bufsize, flags=0):
         buffer = ffi.new("char[]", bufsize)

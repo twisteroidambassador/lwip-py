@@ -28,6 +28,35 @@ def check_ret(func: str, ret: int) -> int:
     return ret
 
 
+def clear_errno_before_invocation(
+        function_name: str,
+):
+    """
+    Issue a warning if LwIP errno is non-zero, and set it to 0.
+
+    This is intended to be used before invoking an LwIP function that may set errno.
+    """
+    if (errno := ffi.errno):
+        warnings.warn(
+            f'errno {errno} not zero before function {function_name} invocation '
+            f'({errno_module.errorcode.get(errno)} {os.strerror(errno)})',
+            RuntimeWarning,
+            stacklevel=4,
+        )
+    ffi.errno = 0
+
+
+def get_errno() -> int:
+    """
+    Return LwIP's errno and set it to 0.
+    
+    :returns: the errno.
+    """
+    errno = ffi.errno
+    ffi.errno = 0
+    return errno
+
+
 def check_ret_errno(
         function_name: str,
         function,
@@ -48,17 +77,9 @@ def check_ret_errno(
 
     :returns: the original return value.
     """
-    if (errno := ffi.errno):
-        warnings.warn(
-            f'errno {errno} not zero before function {function_name} invocation '
-            f'({errno_module.errorcode.get(errno)} {os.strerror(errno)})',
-            RuntimeWarning,
-            stacklevel=3,
-        )
-    ffi.errno = 0
+    clear_errno_before_invocation(function_name)
     ret = function(*args, **kwargs)
-    errno = ffi.errno
-    ffi.errno = 0
+    errno = get_errno()
     if errno:
         if ret < 0:
             raise OSError(errno, f'LwIP {function_name} returned {ret}, errno {errno}: {errno_module.errorcode.get(errno)} {os.strerror(errno)}')
