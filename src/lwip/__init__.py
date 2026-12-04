@@ -62,7 +62,7 @@ class LwIP:
         self.allocs.append(new_netif)
         return new_netif
 
-    def socket(self, family, socket_type, proto=0) -> Socket:
+    def socket(self, family, type, proto=0) -> Socket:
         """
         Creates a new socket, in a similar way to how Python's `socket.socket()` function works
 
@@ -74,10 +74,10 @@ class LwIP:
             'socket',
             self.lwip.lwip_socket,
             family,
-            socket_type,
+            type,
             proto,
         )
-        return Socket(self, family, socket_type, proto, s)
+        return Socket(self, family, type, proto, s)
     
     def poll(self) -> LwipPoll:
         """

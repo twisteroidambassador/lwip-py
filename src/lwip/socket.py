@@ -168,13 +168,13 @@ class Socket:
     so do not call close() concurrently from multiple threads.
     """
 
-    def __init__(self, lwip_instance, family: int, type_: int, proto: int, fd: int):
+    def __init__(self, lwip_instance, family: int, type: int, proto: int, fd: int):
         """
         Private constructor -- use Lwip.socket instead.
         """
         self._lwip = lwip_instance
         self._family = family
-        self._type = type_
+        self._type = type
         self._proto = proto
         if fd < 0:
             # The calling code should use check_ret_errno around the code where fd is obtained
