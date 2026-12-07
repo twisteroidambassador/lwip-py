@@ -6,23 +6,6 @@ import selectors
 
 from . import LwIP
 from .defs import PollEvent
-from .socket import Socket
-
-
-def _fileobj_to_fd(fileobj: int | Socket, lwip_inst: LwIP):
-    if isinstance(fileobj, int):
-        fd = fileobj
-    else:
-        if fileobj.lwip_instance is not lwip_inst:
-            raise ValueError('Socket is not on same lwIP instance')
-        try:
-            fd = int(fileobj.fileno())
-        except (AttributeError, TypeError, ValueError):
-            raise ValueError("Invalid file object: "
-                             "{!r}".format(fileobj)) from None
-    if fd < 0:
-        raise ValueError("Invalid file descriptor: {}".format(fd))
-    return fd
 
 
 class LwipPollSelector(selectors._PollLikeSelector):
@@ -45,22 +28,3 @@ class LwipPollSelector(selectors._PollLikeSelector):
         self._lwip = lwip_inst
         self._selector_cls = lwip_inst.poll
         super().__init__()
-    
-    def _fileobj_lookup(self, fileobj: int | Socket):
-        """Return a file descriptor from a file object.
-
-        This wraps _fileobj_to_fd() to do an exhaustive search in case
-        the object is invalid but we still have it in our map.  This
-        is used by unregister() so we can unregister an object that
-        was previously registered even if it is closed.  It is also
-        used by _SelectorMapping.
-        """
-        try:
-            return _fileobj_to_fd(fileobj, self._lwip)
-        except ValueError:
-            # Do an exhaustive search.
-            for key in self._fd_to_key.values():
-                if key.fileobj is fileobj:
-                    return key.fd
-            # Raise ValueError after all.
-            raise
