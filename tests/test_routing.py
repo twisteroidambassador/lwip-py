@@ -6,9 +6,22 @@ import struct
 
 from lwip import LwIP, NetifDriver
 from lwip.defs import *
-from lwip.inet import ip2str
 
 lwip = LwIP()
+
+
+def ip2str(ipnum):
+    """
+    Converts an IP address in integer format to its string representation.
+
+    :param ipnum: IP address as integer. E.g.: 0x0100000a
+    :return: IP address as string. E.g. '10.0.0.1'
+    """
+    a = ipnum & 0xFF
+    b = (ipnum >> 8) & 0xFF
+    c = (ipnum >> 16) & 0xFF
+    d = (ipnum >> 24) & 0xFF
+    return f"{a}.{b}.{c}.{d}"
 
 
 class TestNetifDriver(NetifDriver):

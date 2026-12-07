@@ -103,8 +103,9 @@ def test_main():
     assert len(netif.driver.packets) == 0
     try:
         send_udp()
-    except LwipError:
-        pass  # It's OK -- no route to host
+    except (LwipError, OSError) as e:
+        # It's OK -- no route to host
+        print('Got exception:', e)
     assert len(netif.driver.packets) == 0
 
     # Re attach netif and ensure it can get traffic again
