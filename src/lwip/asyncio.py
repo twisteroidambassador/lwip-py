@@ -51,7 +51,8 @@ class LwipSelectorEventLoop(BaseSelectorEventLoop):
     
     def _make_self_pipe(self):
         self._ssock, self._csock = self._lwip.socketpair(socket.AF_INET, socket.SOCK_STREAM, blocking=False)
-        # disable nagle's algorithm on these sockets for quick response
+        # disable nagle's algorithm on these sockets,
+        # otherwise loop may not wake up for hundreds of milliseconds (TCP_FAST_INTERVAL)
         self._ssock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
         self._csock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
         self._internal_fds += 1
@@ -109,6 +110,11 @@ class _AsyncioClassMethodsRewriter(ast.NodeTransformer):
 
 
 def _rewrite_method(original, method_name):
+    """
+    Take a method, replace calls to native socket objects with LwIP ones.
+
+    :returns: If something was replaced, return the rewritten method object. Otherwise, return None.
+    """
     source = textwrap.dedent(inspect.getsource(original))
     tree = ast.parse(source)
 
@@ -134,8 +140,13 @@ def _rewrite_method(original, method_name):
     return rewritten
 
 
-def _attach_rewritten_class_methods(base_class, target_class):
-    for cls in reversed(base_class.__mro__[:-1]):
+def _attach_rewritten_class_methods(target_class):
+    """
+    Go through `target_class`'s parent classes' methods,
+    replace all calls to native socket objects with LwIP ones,
+    and attach rewritten methods to `target_class`.
+    """
+    for cls in target_class.__mro__[1:-1]:  # skip itself and object
         for name, member in cls.__dict__.items():
             if isinstance(member, types.FunctionType):
                 rewritten = _rewrite_method(member, f'{cls.__name__}.{name}')
@@ -143,4 +154,4 @@ def _attach_rewritten_class_methods(base_class, target_class):
                     setattr(target_class, name, rewritten)
 
 
-_attach_rewritten_class_methods(BaseSelectorEventLoop, LwipSelectorEventLoop)
+_attach_rewritten_class_methods(LwipSelectorEventLoop)
