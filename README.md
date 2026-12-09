@@ -12,12 +12,15 @@ A Python binding for lwIP on Linux.
   - TCP and UDP sockets like `socket.socket`
   - Poll objects like `select.poll`
   - Selector like those in `selectors` module
-  - TODO: `asyncio` event loop
+  - `asyncio` event loop
+
+No nice documentation yet.
+Check the example scripts for overall usage, and docstrings for details.
 
 ## How to build
  - Clone repo with submodules
  - Build liblwip with CMake (`mkdir liblwip/build && cd liblwip/build && cmake .. && make -j$(nproc)`)
- - Copy generated file `liblwip/build/headers.py` to `src/lwip/headers.py`
+ - ~~Copy generated file `liblwip/build/headers.py` to `src/lwip/headers.py`~~ No need for this anymore, `src/lwip/headers.py` is a symlink to `liblwip/build/headers.py`
  - Make pip package (`python -m build`)
  - Install pip package (`python -m pip install ./dist/lwip_py-[...].whl`)
  - Copy `liblwip.so` to some path
