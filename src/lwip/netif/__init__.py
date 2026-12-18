@@ -70,6 +70,20 @@ class Netif:
                 self.lwip.tcpip_input,
             )
 
+    def add_noaddr(self):
+        """
+        See netif_add_noaddr.
+
+        Registers the interface in the lwIP stack without configuring IPv4.
+        """
+        with TcpIpCoreLock(self.lwip):
+            self.lwip.netif_add_noaddr(
+                self.netif,
+                self.handle,
+                _netif_init,
+                self.lwip.tcpip_input,
+            )
+
     def remove(self):
         """
         See netif_remove.
